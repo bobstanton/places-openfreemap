@@ -31,7 +31,7 @@ protected getStyleUrl(style: string): string | undefined {
     return resolveOpenFreeMapGlyphsUrl(url);
   }
 
-  protected getSupportedStyles(): string[] {
+  protected override getSupportedStyles(): string[] {
     return OPENFREEMAP_STYLE_IDS;
   }
 

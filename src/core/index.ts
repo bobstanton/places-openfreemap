@@ -1,4 +1,5 @@
 import { styleIds, type BasemapStyle } from 'places-shared/map';
+export * from './OpenFreeMapTilesets';
 
 export const OPENFREEMAP_STYLES: ReadonlyArray<BasemapStyle> = [
   { value: 'liberty', name: 'Liberty' },

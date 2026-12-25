@@ -1,25 +1,27 @@
 import { App, Plugin } from "obsidian";
 import { IPlaceExtensionSettings, IPlacesExtensionHostSettings } from "places-shared/settings";
 import { IPlacePluginExtension, IPlacePluginExtensionExports, registerPlaceExtensionLifecycle, PLACES_EXTENSION_API_VERSION, type ExtensionSettingsGroup } from "places-shared/obsidian/services";
-import { Utilities, configureRequestLogging } from "places-shared/utils";
+import { configureRequestLogging } from "places-shared/utils";
 import { styleDropdownItem } from "places-shared/obsidian/ui";
 import { buildImageAlignment } from "places-shared/obsidian/maplibre";
 import { OpenFreeMapBlockProcessor, OPENFREEMAP_STYLES, OPENFREEMAP_STYLE_IDS } from "./OpenFreeMapBlockProcessor";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "places-shared/error-styles.css";
 import "places-shared/maplibre-styles.css";
+import { createOpenFreeMapOverlayPresets } from "places-openfreemap/core";
 
 const DEFAULT_SETTINGS: IPlaceExtensionSettings = {
   defaultStyle: "liberty"
 };
 
 export default class OpenFreeMapPlugin extends Plugin implements IPlacePluginExtension {
-  onload() {
+  readonly settingsDefaults = DEFAULT_SETTINGS;
+  override onload() {
     registerPlaceExtensionLifecycle(this);
   }
 
   getPlaceExports(app: App, extensionSettings: IPlaceExtensionSettings, mainSettings: IPlacesExtensionHostSettings): IPlacePluginExtensionExports {
     configureRequestLogging(mainSettings.developerMode);
-    Utilities.applyDefaults(extensionSettings, DEFAULT_SETTINGS);
 
     const mapBlockProcessor = new OpenFreeMapBlockProcessor(app, extensionSettings, mainSettings.units, mainSettings.developerMode);
     const getStyleUrl = (style?: string): string => `https://tiles.openfreemap.org/styles/${style || extensionSettings.defaultStyle}`;
@@ -40,6 +42,7 @@ export default class OpenFreeMapPlugin extends Plugin implements IPlacePluginExt
           imageAlignment: buildImageAlignment(app, 'OpenFreeMap', getStyleUrl)
         }
       ],
+      overlayPresets: createOpenFreeMapOverlayPresets(),
       settingsGroup: this.settingsGroup(extensionSettings)
     };
   }
@@ -47,11 +50,11 @@ export default class OpenFreeMapPlugin extends Plugin implements IPlacePluginExt
   private settingsGroup(settings: IPlaceExtensionSettings): ExtensionSettingsGroup {
     return {
       heading: "OpenFreeMap",
+      icon: "map",
       displayValue: () => OPENFREEMAP_STYLES.find(style => style.value === settings.defaultStyle)?.name ?? "Liberty",
       reloadOn: ["defaultStyle"],
       items: [
         styleDropdownItem({
-          name: "Default style",
           desc: "Style used when a code block does not specify one",
           styles: OPENFREEMAP_STYLES,
           fallbackStyle: "liberty"
