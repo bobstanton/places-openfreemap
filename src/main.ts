@@ -2,15 +2,14 @@ import { App, Plugin } from "obsidian";
 import { IPlaceExtensionSettings, IPlacesExtensionHostSettings } from "places-shared/settings";
 import { IPlacePluginExtension, IPlacePluginExtensionExports, registerPlaceExtensionLifecycle, PLACES_EXTENSION_API_VERSION, type ExtensionSettingsGroup } from "places-shared/obsidian/services";
 import { configureRequestLogging } from "places-shared/utils";
-import { styleDropdownItem } from "places-shared/obsidian/ui";
+import { baseUrlSettingItem, styleDropdownItem } from "places-shared/obsidian/ui";
 import { buildImageAlignment } from "places-shared/obsidian/maplibre";
-import { OpenFreeMapBlockProcessor, OPENFREEMAP_STYLES, OPENFREEMAP_STYLE_IDS } from "./OpenFreeMapBlockProcessor";
+import { openFreeMapStyleUrl, OpenFreeMapBlockProcessor, OPENFREEMAP_STYLES, OPENFREEMAP_STYLE_IDS } from "./OpenFreeMapBlockProcessor";
 import "maplibre-gl/dist/maplibre-gl.css";
-import "places-shared/error-styles.css";
-import "places-shared/maplibre-styles.css";
 import { createOpenFreeMapOverlayPresets } from "places-openfreemap/core";
 
 const DEFAULT_SETTINGS: IPlaceExtensionSettings = {
+  baseUrl: "https://tiles.openfreemap.org",
   defaultStyle: "liberty"
 };
 
@@ -24,7 +23,7 @@ export default class OpenFreeMapPlugin extends Plugin implements IPlacePluginExt
     configureRequestLogging(mainSettings.developerMode);
 
     const mapBlockProcessor = new OpenFreeMapBlockProcessor(app, extensionSettings, mainSettings.units, mainSettings.developerMode);
-    const getStyleUrl = (style?: string): string => `https://tiles.openfreemap.org/styles/${style || extensionSettings.defaultStyle}`;
+    const getStyleUrl = (style?: string): string => openFreeMapStyleUrl(extensionSettings, style || extensionSettings.defaultStyle || "liberty");
 
     return {
       apiVersion: PLACES_EXTENSION_API_VERSION,
@@ -52,8 +51,9 @@ export default class OpenFreeMapPlugin extends Plugin implements IPlacePluginExt
       heading: "OpenFreeMap",
       icon: "map",
       displayValue: () => OPENFREEMAP_STYLES.find(style => style.value === settings.defaultStyle)?.name ?? "Liberty",
-      reloadOn: ["defaultStyle"],
+      reloadOn: ["defaultStyle", "baseUrl"],
       items: [
+        baseUrlSettingItem("https://tiles.openfreemap.org"),
         styleDropdownItem({
           desc: "Style used when a code block does not specify one",
           styles: OPENFREEMAP_STYLES,
